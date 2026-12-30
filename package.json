@@ -1,0 +1,38 @@
+{
+  "name": "costa-attendance-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal Costa-style attendance tracker for desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "electron-builder --mac dmg zip",
+    "build:win": "electron-builder --win nsis portable",
+    "build:web": "mkdir -p web && cp attendance.html web/index.html && cp build/icon.png web/icon.png"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.personal.attendance.tracker",
+    "productName": "Attendance Tracker",
+    "files": [
+      "main.js",
+      "attendance.html",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}
