@@ -200,3 +200,36 @@ document.getElementById('monthNextYear').addEventListener('click',()=>{year++;dr
 document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==btn)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 new MutationObserver(label).observe(document.getElementById('calendarMonth'),{childList:true,characterData:true,subtree:true});label()})()</script>
+<script>(()=>{
+const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4',P='attendance-v1-';
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+const rawSet=Storage.prototype.setItem,rawRemove=Storage.prototype.removeItem;
+const norm=n=>n.trim().replace(/\s+/g,' ').toLowerCase();
+const person=()=>localStorage.getItem('attendance-person');
+const pkey=()=>norm(person()||'');
+let banner;
+function note(t,bad){if(!banner)return;banner.querySelector('i').textContent=t;banner.style.background=bad?'#fde8e8':''}
+function push(k,v){const p=person();if(!p)return;const month=k.slice(P.length);
+fetch(SB+'/rest/v1/attendance?on_conflict=person_key,month',{method:'POST',headers:{...H,Prefer:'resolution=merge-duplicates'},body:JSON.stringify({person_key:pkey(),person_name:p,month,entries:JSON.parse(v),updated_at:new Date().toISOString()})}).then(r=>{if(!r.ok)throw 0;note('')}).catch(()=>note('Could not save online – check your connection',true))}
+function drop(k){const p=person();if(!p)return;fetch(SB+'/rest/v1/attendance?person_key=eq.'+encodeURIComponent(pkey())+'&month=eq.'+encodeURIComponent(k.slice(P.length)),{method:'DELETE',headers:H}).catch(()=>note('Could not save online – check your connection',true))}
+Storage.prototype.setItem=function(k,v){rawSet.call(this,k,v);if(this===localStorage&&k.startsWith(P))push(k,v)};
+Storage.prototype.removeItem=function(k){rawRemove.call(this,k);if(this===localStorage&&k.startsWith(P))drop(k)};
+async function pull(){const r=await fetch(SB+'/rest/v1/attendance?select=month,entries&person_key=eq.'+encodeURIComponent(pkey()),{headers:H});if(!r.ok)throw 0;const rows=await r.json();
+for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(P))rawRemove.call(localStorage,k)}
+rows.forEach(x=>rawSet.call(localStorage,P+x.month,JSON.stringify(x.entries)))}
+const css=document.createElement('style');
+css.textContent='#ovl{position:fixed;inset:0;z-index:99999;background:#FFF8F0;display:flex;align-items:center;justify-content:center;font-family:inherit}#ovl form{background:#fff;border:1px solid #E8D3D0;border-radius:1rem;padding:2rem;max-width:22rem;width:90%;display:grid;gap:.8rem;color:#6B1831}#ovl h2{margin:0}#ovl input{padding:.6rem .8rem;border:1px solid #E8D3D0;border-radius:.5rem;font:inherit}#ovl button{padding:.6rem;border-radius:999px;border:0;background:#6B1831;color:#fff;font-weight:700;cursor:pointer;font:inherit}#ovl p{margin:0;font-size:.85rem}#who{position:fixed;top:.4rem;right:.8rem;z-index:9999;font-size:.8rem;color:#6B1831;padding:.2rem .6rem;border-radius:999px;background:#F2E0DB}#who a{color:#6B1831;font-weight:700;cursor:pointer;margin-left:.5rem}';
+document.head.append(css);
+function overlay(html){let o=document.getElementById('ovl');if(!o){o=document.createElement('div');o.id='ovl';document.body.append(o)}o.innerHTML=html;return o}
+function login(){const o=overlay('<form><h2>Attendance Tracker</h2><p>Enter your name and surname to open your own attendance.</p><input id="nm" placeholder="Name Surname" autocomplete="name" required><p id="er" style="color:#b00"></p><button>Continue</button></form>');
+o.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=o.querySelector('#nm').value.trim().replace(/\s+/g,' ');if(n.split(' ').length<2){o.querySelector('#er').textContent='Please enter both name and surname.';return}
+rawSet.call(localStorage,'attendance-person',n);overlay('<p>Loading your attendance…</p>');try{await pull();sessionStorage.setItem('att-synced','1');location.reload()}catch{rawRemove.call(localStorage,'attendance-person');login();o=document.getElementById('ovl');o.querySelector('#er').textContent='Could not reach the server. Check your connection.'}}}
+function start(){
+if(!person()){login();return}
+banner=document.createElement('div');banner.id='who';banner.innerHTML=person()+' <i></i><a>Switch person</a>';document.body.append(banner);
+banner.querySelector('a').onclick=()=>{rawRemove.call(localStorage,'attendance-person');sessionStorage.removeItem('att-synced');for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(P))rawRemove.call(localStorage,k)}location.reload()};
+if(!sessionStorage.getItem('att-synced')){overlay('<p>Loading your attendance…</p>');pull().then(()=>{sessionStorage.setItem('att-synced','1');location.reload()}).catch(()=>{document.getElementById('ovl').remove();note('Offline – showing data saved on this device',true)})}
+}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+})();
+</script>

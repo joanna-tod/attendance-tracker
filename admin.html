@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance – everyone</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#FFF8F0;color:#3a2a2a;margin:0;padding:1.5rem}
+h1{color:#6B1831;margin:0 0 1rem}
+.bar{display:flex;gap:.75rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+input,button{font:inherit;padding:.45rem .7rem;border:1px solid #E8D3D0;border-radius:.5rem;background:#fff}
+button{background:#6B1831;color:#fff;border-color:#6B1831;border-radius:999px;font-weight:700;cursor:pointer}
+.wrap{overflow:auto;background:#fff;border:1px solid #E8D3D0;border-radius:.75rem}
+table{border-collapse:collapse;font-size:.8rem;width:100%}
+th,td{border-bottom:1px solid #F2E0DB;padding:.35rem .4rem;text-align:center;white-space:nowrap}
+th{background:#F2E0DB;color:#6B1831;position:sticky;top:0}
+td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}
+th.n{background:#F2E0DB}
+td.O,td.B{background:#d8f0dc}td.H{background:#e0ecfa}td.P{background:#fdf0c9}td.S,td.SH{background:#fbdada}td.we{background:#f5f5f5}
+.legend{font-size:.8rem;margin-top:.75rem}
+</style></head><body>
+<h1>Attendance – everyone</h1>
+<div class="bar"><label>Month <input type="month" id="m"></label><button id="csv">Download CSV</button><span id="st"></span></div>
+<div class="wrap"><table id="t"></table></div>
+<p class="legend">O = Office · B = Business trip · H = Home · P = PTO · S = Sick leave (doctor note) · SH = Sick, working from home · blank = unmarked. In-person = O + B.</p>
+<script>
+const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4';
+const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
+const m=document.getElementById('m'),t=document.getElementById('t'),st=document.getElementById('st');
+m.value=new Date().toISOString().slice(0,7);let rows=[];
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+async function load(){st.textContent='Loading…';
+try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+m.value+'&order=person_name',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});if(!r.ok)throw 0;rows=await r.json();st.textContent=rows.length+' people'}catch{st.textContent='Could not load data';rows=[]}
+render()}
+function render(){t.replaceChildren();const [y,mo]=m.value.split('-').map(Number),n=new Date(y,mo,0).getDate();
+const h=el('tr');h.append(el('th','Name','n'));for(let d=1;d<=n;d++)h.append(el('th',d));['In-person','Home','PTO','Sick'].forEach(x=>h.append(el('th',x)));t.append(h);
+rows.forEach(r=>{const tr=el('tr');tr.append(el('td',r.person_name,'n'));let ip=0,ho=0,pt=0,sk=0;
+for(let d=1;d<=n;d++){const c=CODE[r.entries[d]]||'',we=[0,6].includes(new Date(y,mo-1,d).getDay());if(c==='O'||c==='B')ip++;else if(c==='H')ho++;else if(c==='P')pt++;else if(c==='S'||c==='SH')sk++;tr.append(el('td',c,c||(we?'we':'')))}
+[ip,ho,pt,sk].forEach(x=>tr.append(el('td',x)));t.append(tr)});
+if(!rows.length){const tr=el('tr');tr.append(el('td','No data for this month'));t.append(tr)}}
+document.getElementById('csv').onclick=()=>{const [y,mo]=m.value.split('-').map(Number),n=new Date(y,mo,0).getDate();
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1)].map(q).join(',')];
+rows.forEach(r=>out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||'')].map(q).join(',')));
+const a=el('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='attendance-'+m.value+'.csv';a.click()};
+m.onchange=load;load();
+</script></body></html>

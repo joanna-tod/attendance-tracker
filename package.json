@@ -8,7 +8,7 @@
     "start": "electron .",
     "build:mac": "electron-builder --mac dmg zip",
     "build:win": "electron-builder --win nsis portable",
-    "build:web": "mkdir -p web && cp attendance.html web/index.html && cp build/icon.png web/icon.png"
+    "build:web": "mkdir -p web && cp attendance.html web/index.html && cp admin.html web/admin.html && cp build/icon.png web/icon.png"
   },
   "devDependencies": {
     "electron": "^33.4.11",
