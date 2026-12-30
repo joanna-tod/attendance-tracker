@@ -36,6 +36,7 @@ td.off,th.off{background:#EFEFEF!important;color:#999}
 th.off small{color:#999}
 td.hol,th.hol{background:#E2E2E2!important;color:#888}
 td.tot,th.tot{font-weight:700;color:var(--primary);background:#FFF8F5;min-width:3.4rem}
+td.pct.ok{color:#1d5a2c;background:#e3f5e7}td.pct.low{color:#8a1f1f;background:#fdeaea}
 tbody td.tot{border-left:1px solid #F5ECE9}
 td.sep,th.sep{border-left:2px solid var(--line)}
 .legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;margin-top:.9rem;color:#6b5a5a}
@@ -55,12 +56,12 @@ td.sep,th.sep{border-left:2px solid var(--line)}
 </header>
 <div class="cards" id="cards"></div>
 <div class="wrap"><table id="t"></table></div>
-<div class="legend"><span><i style="background:#cfeed6"></i>O Office / B Business trip</span><span><i style="background:#d9e8fb"></i>H Home</span><span><i style="background:#fde9b0"></i>P PTO</span><span><i style="background:#f9cccc"></i>S Sick (doctor note) / SH Sick, working from home</span><span><i style="background:#EFEFEF"></i>Weekend</span><span><i style="background:#E2E2E2"></i>Public holiday</span></div>
+<div class="legend"><span><i style="background:#cfeed6"></i>O Office / B Business trip</span><span><i style="background:#d9e8fb"></i>H Home</span><span><i style="background:#fde9b0"></i>P PTO</span><span><i style="background:#f9cccc"></i>S Sick (doctor note) / SH Sick, working from home</span><span>Attendance % = in-person ÷ eligible working days (weekdays minus holidays, PTO and doctor-note sick days); green = 60% or more</span><span><i style="background:#EFEFEF"></i>Weekend</span><span><i style="background:#E2E2E2"></i>Public holiday</span></div>
 </div>
 <script>
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4';
 const holidayNames={"2026":{"01-01":"New Year’s Day","01-02":"Special non-working day · euro changeover","03-03":"Liberation Day","04-10":"Orthodox Good Friday","04-11":"Orthodox Holy Saturday","04-12":"Orthodox Easter Sunday","04-13":"Orthodox Easter Monday","05-01":"Labour Day","05-06":"St George’s Day","05-24":"Bulgarian Alphabet & Culture Day","05-25":"Alphabet & Culture Day · observed","09-06":"Unification Day","09-07":"Unification Day · observed","09-22":"Independence Day","12-24":"Christmas Eve","12-25":"Christmas Day","12-26":"Second Day of Christmas","12-28":"Christmas · observed"},"2027":{"01-01":"New Year’s Day","03-03":"Liberation Day","04-30":"Orthodox Good Friday","05-01":"Holy Saturday / Labour Day","05-02":"Orthodox Easter Sunday","05-03":"Orthodox Easter Monday","05-04":"Labour Day · observed","05-06":"St George’s Day","05-24":"Bulgarian Alphabet & Culture Day","09-06":"Unification Day","09-22":"Independence Day","12-24":"Christmas Eve","12-25":"Christmas Day","12-26":"Second Day of Christmas","12-27":"Christmas · observed","12-28":"Christmas · observed"}};const ukHolidayNames={2026:{'01-01':'New Year’s Day','04-03':'Good Friday','04-06':'Easter Monday','05-04':'Early May bank holiday','05-25':'Spring bank holiday','08-31':'Summer bank holiday','12-25':'Christmas Day','12-28':'Boxing Day · substitute'},2027:{'01-01':'New Year’s Day','03-26':'Good Friday','03-29':'Easter Monday','05-03':'Early May bank holiday','05-31':'Spring bank holiday','08-30':'Summer bank holiday','12-27':'Christmas Day · substitute','12-28':'Boxing Day · substitute'}};
-const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
+const TARGET=60;const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const hd=()=>({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-admin-name':b64((localStorage.getItem('admin-name')||'').trim().replace(/\s+/g,' ').toLowerCase()),'x-admin-pass':b64(localStorage.getItem('admin-pass')||'')});
 async function adminOk(){try{const r=await fetch(SB+'/rest/v1/rpc/check_admin',{method:'POST',headers:hd(),body:'{}'});return r.ok&&(await r.json())===true}catch{return null}}
@@ -76,27 +77,27 @@ const hol=(y,mo,d)=>{const k=String(mo).padStart(2,'0')+'-'+String(d).padStart(2
 async function load(){$('st').textContent='Loading…';
 try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+ym+'&order=person_name',{headers:hd()});if(!r.ok)throw 0;rows=await r.json()}catch{$('st').textContent='Could not load data';rows=[]}
 render()}
-function stats(r,y,mo,n){let ip=0,ho=0,pt=0,sk=0;for(let d=1;d<=n;d++){const c=CODE[r.entries[d]]||'';if(c==='O'||c==='B')ip++;else if(c==='H')ho++;else if(c==='P')pt++;else if(c==='S'||c==='SH')sk++}return{ip,ho,pt,sk}}
+function stats(r,y,mo,n){let ip=0,ho=0,pt=0,sk=0,el=0;for(let d=1;d<=n;d++){const c=CODE[r.entries[d]]||'',wd=![0,6].includes(new Date(y,mo-1,d).getDay())&&!hol(y,mo,d);if(wd&&c!=='P'&&c!=='S')el++;if(c==='O'||c==='B')ip++;else if(c==='H')ho++;else if(c==='P')pt++;else if(c==='S'||c==='SH')sk++}return{ip,ho,pt,sk,el,pct:el?ip/el*100:null}}
 function render(){const [y,mo]=ym.split('-').map(Number),n=new Date(y,mo,0).getDate();
 $('mlabel').textContent=new Date(y,mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 const q=$('q').value.trim().toLowerCase(),list=rows.filter(r=>r.person_name.toLowerCase().includes(q));
 $('st').textContent=rows.length+' '+(rows.length===1?'person':'people')+' with entries this month';
 const tot=list.map(r=>stats(r,y,mo,n)),sum=k=>tot.reduce((a,s)=>a+s[k],0);
-$('cards').replaceChildren(...[['People',list.length],['In-person days',sum('ip')],['Home days',sum('ho')],['PTO days',sum('pt')],['Sick days',sum('sk')]].map(([l,v])=>{const c=el('div',null,'card');c.append(el('b',v),el('span',l));return c}));
+$('cards').replaceChildren(...[['People',list.length],['Avg. attendance',(()=>{const v=tot.filter(s=>s.pct!=null);return v.length?Math.round(v.reduce((a,s)=>a+s.pct,0)/v.length)+'%':'–'})()],['In-person days',sum('ip')],['Home days',sum('ho')],['PTO days',sum('pt')],['Sick days',sum('sk')]].map(([l,v])=>{const c=el('div',null,'card');c.append(el('b',v),el('span',l));return c}));
 document.querySelectorAll('.empty').forEach(e=>e.remove());const t=$('t');t.replaceChildren();const th=el('thead'),h=el('tr');h.append(el('th','Name','n'));
 for(let d=1;d<=n;d++){const dt=new Date(y,mo-1,d),we=[0,6].includes(dt.getDay()),hn=hol(y,mo,d),c=el('th',null,we?'off':hn?'hol':'');if(hn)c.title=hn;c.append(String(d),el('small',dt.toLocaleDateString('en-GB',{weekday:'narrow'})));h.append(c)}
-[['In-person','sep'],['Home',''],['PTO',''],['Sick','']].forEach(([x,c])=>h.append(el('th',x,'tot '+c)));th.append(h);t.append(th);
+[['In-person','sep'],['Eligible',''],['%',''],['Home',''],['PTO',''],['Sick','']].forEach(([x,c])=>h.append(el('th',x,'tot '+c)));th.append(h);t.append(th);
 const tb=el('tbody');
 list.forEach((r,i)=>{const tr=el('tr');tr.append(el('td',r.person_name,'n'));
 for(let d=1;d<=n;d++){const dt=new Date(y,mo-1,d),we=[0,6].includes(dt.getDay()),hn=hol(y,mo,d),c=CODE[r.entries[d]]||'';const td=el('td',null,'d '+c+(we?' off':hn?' hol':''));if(hn)td.title=hn;if(c)td.append(el('span',c));tr.append(td)}
-const s=tot[i];[s.ip,s.ho,s.pt,s.sk].forEach((x,k)=>tr.append(el('td',x,'tot'+(k?'':' sep'))));tb.append(tr)});
+const s=tot[i];tr.append(el('td',s.ip,'tot sep'),el('td',s.el,'tot'),el('td',s.pct==null?'–':Math.round(s.pct)+'%','tot pct '+(s.pct==null?'':s.pct>=TARGET?'ok':'low')));[s.ho,s.pt,s.sk].forEach(x=>tr.append(el('td',x,'tot')));tb.append(tr)});
 t.append(tb);if(!list.length)t.after(el('div','No attendance entries for this month','empty'))}
 function shift(k){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+k,1);ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');load()}
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('q').oninput=render;
 $('region').onchange=()=>{localStorage.setItem('admin-region',$('region').value);render()};
 $('csv').onclick=()=>{const [y,mo]=ym.split('-').map(Number),n=new Date(y,mo,0).getDate();
-const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1),'In-person','Home','PTO','Sick'].map(q).join(',')];
-rows.forEach(r=>{const s=stats(r,y,mo,n);out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||''),s.ip,s.ho,s.pt,s.sk].map(q).join(','))});
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1),'In-person','Eligible','Attendance %','Home','PTO','Sick'].map(q).join(',')];
+rows.forEach(r=>{const s=stats(r,y,mo,n);out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||''),s.ip,s.el,s.pct==null?'':s.pct.toFixed(1)+'%',s.ho,s.pt,s.sk].map(q).join(','))});
 const a=el('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='attendance-'+ym+'.csv';a.click()};
 gate().then(load);
 </script></body></html>
