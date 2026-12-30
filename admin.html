@@ -23,11 +23,14 @@ td.O,td.B{background:#d8f0dc}td.H{background:#e0ecfa}td.P{background:#fdf0c9}td.
 <script>
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4';
 const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
+const hd=()=>({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-site-pass':localStorage.getItem('site-pass')||''});
+async function gate(){while(true){if(localStorage.getItem('site-pass')){try{const r=await fetch(SB+'/rest/v1/rpc/check_pass',{method:'POST',headers:hd(),body:'{}'});if(r.ok&&(await r.json())===true)return}catch{}}
+const p=prompt('Enter the access password');if(p===null){document.body.textContent='Access password required.';throw 0}localStorage.setItem('site-pass',p)}}
 const m=document.getElementById('m'),t=document.getElementById('t'),st=document.getElementById('st');
 m.value=new Date().toISOString().slice(0,7);let rows=[];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 async function load(){st.textContent='Loading…';
-try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+m.value+'&order=person_name',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});if(!r.ok)throw 0;rows=await r.json();st.textContent=rows.length+' people'}catch{st.textContent='Could not load data';rows=[]}
+try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+m.value+'&order=person_name',{headers:hd()});if(!r.ok)throw 0;rows=await r.json();st.textContent=rows.length+' people'}catch{st.textContent='Could not load data';rows=[]}
 render()}
 function render(){t.replaceChildren();const [y,mo]=m.value.split('-').map(Number),n=new Date(y,mo,0).getDate();
 const h=el('tr');h.append(el('th','Name','n'));for(let d=1;d<=n;d++)h.append(el('th',d));['In-person','Home','PTO','Sick'].forEach(x=>h.append(el('th',x)));t.append(h);
@@ -39,5 +42,5 @@ document.getElementById('csv').onclick=()=>{const [y,mo]=m.value.split('-').map(
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1)].map(q).join(',')];
 rows.forEach(r=>out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||'')].map(q).join(',')));
 const a=el('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='attendance-'+m.value+'.csv';a.click()};
-m.onchange=load;load();
+m.onchange=load;gate().then(load);
 </script></body></html>
