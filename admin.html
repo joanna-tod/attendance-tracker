@@ -2,28 +2,64 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Attendance – everyone</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#FFF8F0;color:#3a2a2a;margin:0;padding:1.5rem}
-h1{color:#6B1831;margin:0 0 1rem}
-.bar{display:flex;gap:.75rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
-input,button{font:inherit;padding:.45rem .7rem;border:1px solid #E8D3D0;border-radius:.5rem;background:#fff}
-button{background:#6B1831;color:#fff;border-color:#6B1831;border-radius:999px;font-weight:700;cursor:pointer}
-.wrap{overflow:auto;background:#fff;border:1px solid #E8D3D0;border-radius:.75rem}
-table{border-collapse:collapse;font-size:.8rem;width:100%}
-th,td{border-bottom:1px solid #F2E0DB;padding:.35rem .4rem;text-align:center;white-space:nowrap}
-th{background:#F2E0DB;color:#6B1831;position:sticky;top:0}
-td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}
-th.n{background:#F2E0DB}
-td.O,td.B{background:#d8f0dc}td.H{background:#e0ecfa}td.P{background:#fdf0c9}td.S,td.SH{background:#fbdada}td.we{background:#f5f5f5}
-#gate{max-width:22rem;margin:15vh auto;background:#fff;border:1px solid #E8D3D0;border-radius:1rem;padding:2rem;display:grid;gap:.8rem}#gate h1{margin:0}#gate p{margin:0}
-.legend{font-size:.8rem;margin-top:.75rem}
+:root{--primary:#6B1831;--blush:#F2E0DB;--cream:#FFF8F0;--line:#EBDCD8}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--cream);color:#3a2a2a;margin:0;padding:1.5rem clamp(1rem,3vw,2.5rem)}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+h1{color:var(--primary);margin:0;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.02em}
+.sub{margin:.2rem 0 0;color:#8F5E61;font-size:.9rem}
+.tools{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+input,select,button{font:inherit;font-size:.9rem;padding:.5rem .8rem;border:1px solid var(--line);border-radius:.6rem;background:#fff;color:#3a2a2a}
+button{background:var(--primary);color:#fff;border-color:var(--primary);border-radius:999px;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;color:var(--primary);width:2.4rem;padding:.5rem 0;font-size:1.1rem;line-height:1}
+button:hover{opacity:.9}
+.month{font-weight:700;color:var(--primary);min-width:9.5rem;text-align:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.75rem;margin-bottom:1.25rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:.9rem;padding:.8rem 1rem}
+.card b{display:block;font-size:1.6rem;color:var(--primary)}
+.card span{font-size:.75rem;color:#8F5E61;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:.9rem;box-shadow:0 2px 12px rgba(107,24,49,.06);max-height:70vh}
+table{border-collapse:separate;border-spacing:0;font-size:.8rem;width:100%}
+th,td{padding:.35rem .25rem;text-align:center;white-space:nowrap;border-bottom:1px solid #F5ECE9}
+thead th{background:var(--blush);color:var(--primary);position:sticky;top:0;z-index:2;font-weight:700;line-height:1.2}
+thead th small{display:block;font-weight:600;font-size:.65rem;opacity:.75}
+td.n,th.n{text-align:left;position:sticky;left:0;z-index:1;background:#fff;padding:.35rem .9rem;min-width:11rem;font-weight:700;text-transform:capitalize;border-right:1px solid var(--line)}
+thead th.n{background:var(--blush);z-index:3}
+tbody tr:hover td{background:#FFF3EE}tbody tr:hover td.n{background:#FFF3EE}
+td.d{min-width:1.9rem}
+td.d span{display:inline-block;min-width:1.45rem;padding:.12rem 0;border-radius:.4rem;font-weight:700;font-size:.72rem}
+.O span,.B span{background:#cfeed6;color:#1d5a2c}
+.H span{background:#d9e8fb;color:#1f4a86}
+.P span{background:#fde9b0;color:#7a5a00}
+.S span,.SH span{background:#f9cccc;color:#8a1f1f}
+td.off,th.off{background:#EFEFEF!important;color:#999}
+th.off small{color:#999}
+td.hol,th.hol{background:#E2E2E2!important;color:#888}
+td.tot,th.tot{font-weight:700;color:var(--primary);background:#FFF8F5;min-width:3.4rem}
+tbody td.tot{border-left:1px solid #F5ECE9}
+td.sep,th.sep{border-left:2px solid var(--line)}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.78rem;margin-top:.9rem;color:#6b5a5a}
+.legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:.25rem;vertical-align:-.15rem;margin-right:.3rem}
+.empty{padding:2rem;color:#8F5E61}
+#gate{max-width:22rem;margin:15vh auto;background:#fff;border:1px solid var(--line);border-radius:1rem;padding:2rem;display:grid;gap:.8rem}#gate h1{margin:0}#gate p{margin:0}
 </style></head><body>
-<div id="app"><h1>Attendance – everyone</h1>
-<div class="bar"><label>Month <input type="month" id="m"></label><button id="csv">Download CSV</button><span id="st"></span></div>
+<div id="app">
+<header>
+ <div><h1>Attendance – everyone</h1><p class="sub" id="st"></p></div>
+ <div class="tools">
+  <button class="ghost" id="prev" aria-label="Previous month">‹</button><span class="month" id="mlabel"></span><button class="ghost" id="next" aria-label="Next month">›</button>
+  <select id="region" aria-label="Public holidays"><option value="BG">Holidays: Bulgaria</option><option value="UK">Holidays: UK</option></select>
+  <input id="q" type="search" placeholder="Search name…">
+  <button id="csv">Download CSV</button>
+ </div>
+</header>
+<div class="cards" id="cards"></div>
 <div class="wrap"><table id="t"></table></div>
-<p class="legend">O = Office · B = Business trip · H = Home · P = PTO · S = Sick leave (doctor note) · SH = Sick, working from home · blank = unmarked. In-person = O + B.</p>
+<div class="legend"><span><i style="background:#cfeed6"></i>O Office / B Business trip</span><span><i style="background:#d9e8fb"></i>H Home</span><span><i style="background:#fde9b0"></i>P PTO</span><span><i style="background:#f9cccc"></i>S Sick (doctor note) / SH Sick, working from home</span><span><i style="background:#EFEFEF"></i>Weekend</span><span><i style="background:#E2E2E2"></i>Public holiday</span></div>
 </div>
 <script>
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4';
+const holidayNames={"2026":{"01-01":"New Year’s Day","01-02":"Special non-working day · euro changeover","03-03":"Liberation Day","04-10":"Orthodox Good Friday","04-11":"Orthodox Holy Saturday","04-12":"Orthodox Easter Sunday","04-13":"Orthodox Easter Monday","05-01":"Labour Day","05-06":"St George’s Day","05-24":"Bulgarian Alphabet & Culture Day","05-25":"Alphabet & Culture Day · observed","09-06":"Unification Day","09-07":"Unification Day · observed","09-22":"Independence Day","12-24":"Christmas Eve","12-25":"Christmas Day","12-26":"Second Day of Christmas","12-28":"Christmas · observed"},"2027":{"01-01":"New Year’s Day","03-03":"Liberation Day","04-30":"Orthodox Good Friday","05-01":"Holy Saturday / Labour Day","05-02":"Orthodox Easter Sunday","05-03":"Orthodox Easter Monday","05-04":"Labour Day · observed","05-06":"St George’s Day","05-24":"Bulgarian Alphabet & Culture Day","09-06":"Unification Day","09-22":"Independence Day","12-24":"Christmas Eve","12-25":"Christmas Day","12-26":"Second Day of Christmas","12-27":"Christmas · observed","12-28":"Christmas · observed"}};const ukHolidayNames={2026:{'01-01':'New Year’s Day','04-03':'Good Friday','04-06':'Easter Monday','05-04':'Early May bank holiday','05-25':'Spring bank holiday','08-31':'Summer bank holiday','12-25':'Christmas Day','12-28':'Boxing Day · substitute'},2027:{'01-01':'New Year’s Day','03-26':'Good Friday','03-29':'Easter Monday','05-03':'Early May bank holiday','05-31':'Spring bank holiday','08-30':'Summer bank holiday','12-27':'Christmas Day · substitute','12-28':'Boxing Day · substitute'}};
 const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 const hd=()=>({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-admin-name':b64((localStorage.getItem('admin-name')||'').trim().replace(/\s+/g,' ').toLowerCase()),'x-admin-pass':b64(localStorage.getItem('admin-pass')||'')});
@@ -32,21 +68,35 @@ function gate(){return new Promise(res=>{adminOk().then(ok=>{if(ok===true){res()
 document.getElementById('app').hidden=true;
 const f=document.createElement('form');f.id='gate';f.innerHTML='<h1>Admin login</h1><p>Approved administrators only.</p><input id="an" placeholder="Name Surname" required><input id="ap" type="password" placeholder="Admin password" required><p id="er" style="color:#b00"></p><button>Open</button>';document.body.append(f);
 f.onsubmit=async e=>{e.preventDefault();localStorage.setItem('admin-name',f.an.value);localStorage.setItem('admin-pass',f.ap.value);const ok=await adminOk();if(ok===true){f.remove();document.getElementById('app').hidden=false;res()}else{localStorage.removeItem('admin-pass');f.querySelector('#er').textContent=ok===null?'Could not reach the server.':'Name or password not approved.'}}})})}
-const m=document.getElementById('m'),t=document.getElementById('t'),st=document.getElementById('st');
-m.value=new Date().toISOString().slice(0,7);let rows=[];
+const $=id=>document.getElementById(id);
+let ym=new Date().toISOString().slice(0,7),rows=[];
+$('region').value=localStorage.getItem('admin-region')==='UK'?'UK':'BG';
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
-async function load(){st.textContent='Loading…';
-try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+m.value+'&order=person_name',{headers:hd()});if(!r.ok)throw 0;rows=await r.json();st.textContent=rows.length+' people'}catch{st.textContent='Could not load data';rows=[]}
+const hol=(y,mo,d)=>{const k=String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');return($('region').value==='UK'?ukHolidayNames:holidayNames)[y]?.[k]};
+async function load(){$('st').textContent='Loading…';
+try{const r=await fetch(SB+'/rest/v1/attendance?select=person_name,entries&month=eq.'+ym+'&order=person_name',{headers:hd()});if(!r.ok)throw 0;rows=await r.json()}catch{$('st').textContent='Could not load data';rows=[]}
 render()}
-function render(){t.replaceChildren();const [y,mo]=m.value.split('-').map(Number),n=new Date(y,mo,0).getDate();
-const h=el('tr');h.append(el('th','Name','n'));for(let d=1;d<=n;d++)h.append(el('th',d));['In-person','Home','PTO','Sick'].forEach(x=>h.append(el('th',x)));t.append(h);
-rows.forEach(r=>{const tr=el('tr');tr.append(el('td',r.person_name,'n'));let ip=0,ho=0,pt=0,sk=0;
-for(let d=1;d<=n;d++){const c=CODE[r.entries[d]]||'',we=[0,6].includes(new Date(y,mo-1,d).getDay());if(c==='O'||c==='B')ip++;else if(c==='H')ho++;else if(c==='P')pt++;else if(c==='S'||c==='SH')sk++;tr.append(el('td',c,c||(we?'we':'')))}
-[ip,ho,pt,sk].forEach(x=>tr.append(el('td',x)));t.append(tr)});
-if(!rows.length){const tr=el('tr');tr.append(el('td','No data for this month'));t.append(tr)}}
-document.getElementById('csv').onclick=()=>{const [y,mo]=m.value.split('-').map(Number),n=new Date(y,mo,0).getDate();
-const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1)].map(q).join(',')];
-rows.forEach(r=>out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||'')].map(q).join(',')));
-const a=el('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='attendance-'+m.value+'.csv';a.click()};
-m.onchange=load;gate().then(load);
+function stats(r,y,mo,n){let ip=0,ho=0,pt=0,sk=0;for(let d=1;d<=n;d++){const c=CODE[r.entries[d]]||'';if(c==='O'||c==='B')ip++;else if(c==='H')ho++;else if(c==='P')pt++;else if(c==='S'||c==='SH')sk++}return{ip,ho,pt,sk}}
+function render(){const [y,mo]=ym.split('-').map(Number),n=new Date(y,mo,0).getDate();
+$('mlabel').textContent=new Date(y,mo-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const q=$('q').value.trim().toLowerCase(),list=rows.filter(r=>r.person_name.toLowerCase().includes(q));
+$('st').textContent=rows.length+' '+(rows.length===1?'person':'people')+' with entries this month';
+const tot=list.map(r=>stats(r,y,mo,n)),sum=k=>tot.reduce((a,s)=>a+s[k],0);
+$('cards').replaceChildren(...[['People',list.length],['In-person days',sum('ip')],['Home days',sum('ho')],['PTO days',sum('pt')],['Sick days',sum('sk')]].map(([l,v])=>{const c=el('div',null,'card');c.append(el('b',v),el('span',l));return c}));
+document.querySelectorAll('.empty').forEach(e=>e.remove());const t=$('t');t.replaceChildren();const th=el('thead'),h=el('tr');h.append(el('th','Name','n'));
+for(let d=1;d<=n;d++){const dt=new Date(y,mo-1,d),we=[0,6].includes(dt.getDay()),hn=hol(y,mo,d),c=el('th',null,we?'off':hn?'hol':'');if(hn)c.title=hn;c.append(String(d),el('small',dt.toLocaleDateString('en-GB',{weekday:'narrow'})));h.append(c)}
+[['In-person','sep'],['Home',''],['PTO',''],['Sick','']].forEach(([x,c])=>h.append(el('th',x,'tot '+c)));th.append(h);t.append(th);
+const tb=el('tbody');
+list.forEach((r,i)=>{const tr=el('tr');tr.append(el('td',r.person_name,'n'));
+for(let d=1;d<=n;d++){const dt=new Date(y,mo-1,d),we=[0,6].includes(dt.getDay()),hn=hol(y,mo,d),c=CODE[r.entries[d]]||'';const td=el('td',null,'d '+c+(we?' off':hn?' hol':''));if(hn)td.title=hn;if(c)td.append(el('span',c));tr.append(td)}
+const s=tot[i];[s.ip,s.ho,s.pt,s.sk].forEach((x,k)=>tr.append(el('td',x,'tot'+(k?'':' sep'))));tb.append(tr)});
+t.append(tb);if(!list.length)t.after(el('div','No attendance entries for this month','empty'))}
+function shift(k){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+k,1);ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');load()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('q').oninput=render;
+$('region').onchange=()=>{localStorage.setItem('admin-region',$('region').value);render()};
+$('csv').onclick=()=>{const [y,mo]=ym.split('-').map(Number),n=new Date(y,mo,0).getDate();
+const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const out=[['Name',...Array.from({length:n},(_,i)=>i+1),'In-person','Home','PTO','Sick'].map(q).join(',')];
+rows.forEach(r=>{const s=stats(r,y,mo,n);out.push([r.person_name,...Array.from({length:n},(_,i)=>r.entries[i+1]||''),s.ip,s.ho,s.pt,s.sk].map(q).join(','))});
+const a=el('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='attendance-'+ym+'.csv';a.click()};
+gate().then(load);
 </script></body></html>
