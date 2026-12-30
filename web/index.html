@@ -202,7 +202,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 new MutationObserver(label).observe(document.getElementById('calendarMonth'),{childList:true,characterData:true,subtree:true});label()})()</script>
 <script>(()=>{
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4',P='attendance-v1-';
-const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',get 'x-site-pass'(){return localStorage.getItem('site-pass')||''}};
+async function passOk(){try{const r=await fetch(SB+'/rest/v1/rpc/check_pass',{method:'POST',headers:H,body:'{}'});return r.ok&&(await r.json())===true}catch{return null}}
 const rawSet=Storage.prototype.setItem,rawRemove=Storage.prototype.removeItem;
 const norm=n=>n.trim().replace(/\s+/g,' ').toLowerCase();
 const person=()=>localStorage.getItem('attendance-person');
@@ -224,7 +225,11 @@ function overlay(html){let o=document.getElementById('ovl');if(!o){o=document.cr
 function login(){const o=overlay('<form><h2>Attendance Tracker</h2><p>Enter your name and surname to open your own attendance.</p><input id="nm" placeholder="Name Surname" autocomplete="name" required><p id="er" style="color:#b00"></p><button>Continue</button></form>');
 o.querySelector('form').onsubmit=async e=>{e.preventDefault();const n=o.querySelector('#nm').value.trim().replace(/\s+/g,' ');if(n.split(' ').length<2){o.querySelector('#er').textContent='Please enter both name and surname.';return}
 rawSet.call(localStorage,'attendance-person',n);overlay('<p>Loading your attendance…</p>');try{await pull();sessionStorage.setItem('att-synced','1');location.reload()}catch{rawRemove.call(localStorage,'attendance-person');login();o=document.getElementById('ovl');o.querySelector('#er').textContent='Could not reach the server. Check your connection.'}}}
-function start(){
+function gate(){const o=overlay('<form><h2>Attendance Tracker</h2><p>Enter the access password.</p><input id="pw" type="password" placeholder="Password" required><p id="er" style="color:#b00"></p><button>Open</button></form>');
+o.querySelector('form').onsubmit=async e=>{e.preventDefault();rawSet.call(localStorage,'site-pass',o.querySelector('#pw').value);const ok=await passOk();if(ok===true){o.remove();start()}else{rawRemove.call(localStorage,'site-pass');o.querySelector('#er').textContent=ok===null?'Could not reach the server.':'Wrong password.'}}}
+async function start(){
+if(localStorage.getItem('site-pass')){const ok=await passOk();if(ok===false)rawRemove.call(localStorage,'site-pass')}
+if(!localStorage.getItem('site-pass')){gate();return}
 if(!person()){login();return}
 banner=document.createElement('div');banner.id='who';banner.innerHTML=person()+' <i></i><a>Switch person</a>';document.body.append(banner);
 banner.querySelector('a').onclick=()=>{rawRemove.call(localStorage,'attendance-person');sessionStorage.removeItem('att-synced');for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(P))rawRemove.call(localStorage,k)}location.reload()};
