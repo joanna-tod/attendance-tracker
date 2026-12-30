@@ -202,7 +202,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 new MutationObserver(label).observe(document.getElementById('calendarMonth'),{childList:true,characterData:true,subtree:true});label()})()</script>
 <script>(()=>{
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4',P='attendance-v1-';
-const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',get 'x-site-pass'(){return localStorage.getItem('site-pass')||''}};
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json',get 'x-site-pass'(){return localStorage.getItem('site-pass')||''},get 'x-person'(){const p=localStorage.getItem('attendance-person');return p?btoa(unescape(encodeURIComponent(p.trim().replace(/\s+/g,' ').toLowerCase()))):''}};
 async function passOk(){try{const r=await fetch(SB+'/rest/v1/rpc/check_pass',{method:'POST',headers:H,body:'{}'});return r.ok&&(await r.json())===true}catch{return null}}
 const rawSet=Storage.prototype.setItem,rawRemove=Storage.prototype.removeItem;
 const norm=n=>n.trim().replace(/\s+/g,' ').toLowerCase();

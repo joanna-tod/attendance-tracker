@@ -14,18 +14,24 @@ th{background:#F2E0DB;color:#6B1831;position:sticky;top:0}
 td.n,th.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:700}
 th.n{background:#F2E0DB}
 td.O,td.B{background:#d8f0dc}td.H{background:#e0ecfa}td.P{background:#fdf0c9}td.S,td.SH{background:#fbdada}td.we{background:#f5f5f5}
+#gate{max-width:22rem;margin:15vh auto;background:#fff;border:1px solid #E8D3D0;border-radius:1rem;padding:2rem;display:grid;gap:.8rem}#gate h1{margin:0}#gate p{margin:0}
 .legend{font-size:.8rem;margin-top:.75rem}
 </style></head><body>
-<h1>Attendance – everyone</h1>
+<div id="app"><h1>Attendance – everyone</h1>
 <div class="bar"><label>Month <input type="month" id="m"></label><button id="csv">Download CSV</button><span id="st"></span></div>
 <div class="wrap"><table id="t"></table></div>
 <p class="legend">O = Office · B = Business trip · H = Home · P = PTO · S = Sick leave (doctor note) · SH = Sick, working from home · blank = unmarked. In-person = O + B.</p>
+</div>
 <script>
 const SB='https://wczlpiqtmiixqjoglauh.supabase.co',KEY='sb_publishable__FidMeV3r13QniEVtvx8bA_6vXFCJq4';
 const CODE={'Office':'O','Business trip':'B','Home':'H','PTO':'P','Sick leave (doctor note)':'S','Sick / working from home':'SH'};
-const hd=()=>({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-site-pass':localStorage.getItem('site-pass')||''});
-async function gate(){while(true){if(localStorage.getItem('site-pass')){try{const r=await fetch(SB+'/rest/v1/rpc/check_pass',{method:'POST',headers:hd(),body:'{}'});if(r.ok&&(await r.json())===true)return}catch{}}
-const p=prompt('Enter the access password');if(p===null){document.body.textContent='Access password required.';throw 0}localStorage.setItem('site-pass',p)}}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+const hd=()=>({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json','x-admin-name':b64((localStorage.getItem('admin-name')||'').trim().replace(/\s+/g,' ').toLowerCase()),'x-admin-pass':b64(localStorage.getItem('admin-pass')||'')});
+async function adminOk(){try{const r=await fetch(SB+'/rest/v1/rpc/check_admin',{method:'POST',headers:hd(),body:'{}'});return r.ok&&(await r.json())===true}catch{return null}}
+function gate(){return new Promise(res=>{adminOk().then(ok=>{if(ok===true){res();return}
+document.getElementById('app').hidden=true;
+const f=document.createElement('form');f.id='gate';f.innerHTML='<h1>Admin login</h1><p>Approved administrators only.</p><input id="an" placeholder="Name Surname" required><input id="ap" type="password" placeholder="Admin password" required><p id="er" style="color:#b00"></p><button>Open</button>';document.body.append(f);
+f.onsubmit=async e=>{e.preventDefault();localStorage.setItem('admin-name',f.an.value);localStorage.setItem('admin-pass',f.ap.value);const ok=await adminOk();if(ok===true){f.remove();document.getElementById('app').hidden=false;res()}else{localStorage.removeItem('admin-pass');f.querySelector('#er').textContent=ok===null?'Could not reach the server.':'Name or password not approved.'}}})})}
 const m=document.getElementById('m'),t=document.getElementById('t'),st=document.getElementById('st');
 m.value=new Date().toISOString().slice(0,7);let rows=[];
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
